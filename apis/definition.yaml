@@ -37,6 +37,14 @@ spec:
                     resourceExclusions:
                       type: string
                       description: configure the list of exclude resources
+                    highAvailability:
+                      description: >-
+                        Run Redis in HA mode (redis-ha: 3 replicas with hard pod
+                        anti-affinity behind HAProxy), which needs at least 3
+                        schedulable nodes. Set to false for a single Redis.
+                        Defaults to true.
+                      type: boolean
+                      default: true
                     deletionPolicy:
                       description: Delete the external resources when the Claim/XR is deleted. Defaults to Delete
                       enum:

@@ -16,78 +16,6 @@ _items = [
             }
             defaultConditions: ["Ready"]
             manifests: [
-                gitopsv1alpha1.XArgo {
-                    metadata = {
-                        name = "test-argocd-instance"
-                    }
-                    spec = {
-                        parameters = {
-                            providerConfigName = "uptest-gitops-argocd-cluster"
-                            deletionPolicy = "Delete"
-                            operators = {
-                                argocd = { version = "7.1.1" }
-                            }
-                            source = {
-                                git = {
-                                    # The ApplicationSet's git files generator reads this
-                                    # file; its one component deploys a ConfigMap (plain
-                                    # Kubernetes objects: the EKS cluster has no Crossplane).
-                                    url = "https://github.com/upbound/configuration-gitops-argocd.git"
-                                    path = "tests/fixtures/argo-sync/components.yaml"
-                                    ref = {
-                                        name = "main"
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-                # Ready only once Argo CD has synced the fixture's ConfigMap into the
-                # EKS cluster, so the test proves Argo CD actually syncs.
-                {
-                    apiVersion: "kubernetes.crossplane.io/v1alpha2"
-                    kind: "Object"
-                    metadata.name: "argo-e2e-sync-configmap"
-                    spec = {
-                        managementPolicies = ["Observe"]
-                        providerConfigRef.name = "uptest-gitops-argocd-cluster"
-                        forProvider.manifest = {
-                            apiVersion = "v1"
-                            kind = "ConfigMap"
-                            metadata = {
-                                name = "argo-e2e-sync"
-                                namespace = "argo-e2e-sync"
-                            }
-                        }
-                    }
-                }
-            ]
-            extraResources: [
-                {
-                    apiVersion: "pkg.crossplane.io/v1"
-                    kind: "Configuration"
-                    metadata.name: "configuration-aws-eks"
-                    spec.package: "xpkg.upbound.io/upbound/configuration-aws-eks:v1.0.0"
-                }
-                {
-                    apiVersion: "pkg.crossplane.io/v1"
-                    kind: "Configuration"
-                    metadata.name: "configuration-aws-network"
-                    spec.package: "xpkg.upbound.io/upbound/configuration-aws-network:v1.0.0"
-                }
-                {
-                    apiVersion: "aws.upbound.io/v1beta1"
-                    kind: "ProviderConfig"
-                    metadata.name: "default"
-                    spec.credentials = {
-                        source = "Upbound"
-                        upbound = {
-                            webIdentity = {
-                                roleARN = "arn:aws:iam::609897127049:role/solutions-e2e-provider-aws"
-                            }
-                        }
-                    }
-                }
                 {
                     apiVersion: "aws.platform.upbound.io/v1alpha1"
                     kind: "XNetwork"
@@ -144,8 +72,89 @@ _items = [
                         }
                     }
                 }
+                gitopsv1alpha1.XArgo {
+                    metadata = {
+                        name = "test-argocd-instance"
+                    }
+                    spec = {
+                        parameters = {
+                            providerConfigName = "uptest-gitops-argocd-cluster"
+                            deletionPolicy = "Delete"
+                            # Single Redis: the test cluster has one node, and redis-ha
+                            # needs three (hard pod anti-affinity).
+                            highAvailability = False
+                            operators = {
+                                argocd = { version = "7.1.1" }
+                            }
+                            source = {
+                                git = {
+                                    # The ApplicationSet's git files generator reads this
+                                    # file; its one component deploys a ConfigMap (plain
+                                    # Kubernetes objects: the EKS cluster has no Crossplane).
+                                    url = "https://github.com/upbound/configuration-gitops-argocd.git"
+                                    path = "tests/fixtures/argo-sync/components.yaml"
+                                    ref = {
+                                        name = "main"
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                # Ready only once Argo CD has synced the fixture's ConfigMap into the
+                # EKS cluster, so the test proves Argo CD actually syncs.
+                {
+                    apiVersion: "kubernetes.crossplane.io/v1alpha2"
+                    kind: "Object"
+                    metadata.name: "argo-e2e-sync-configmap"
+                    spec = {
+                        managementPolicies = ["Observe"]
+                        providerConfigRef.name = "uptest-gitops-argocd-cluster"
+                        forProvider.manifest = {
+                            apiVersion = "v1"
+                            kind = "ConfigMap"
+                            metadata = {
+                                name = "argo-e2e-sync"
+                                namespace = "argo-e2e-sync"
+                            }
+                        }
+                    }
+                }
+            ]
+            # Installed before the test manifests, so XNetwork/XEKS exist when they apply.
+            initResources: [
+                {
+                    apiVersion: "pkg.crossplane.io/v1"
+                    kind: "Configuration"
+                    metadata.name: "configuration-aws-eks"
+                    spec.package: "xpkg.upbound.io/upbound/configuration-aws-eks:v1.0.0"
+                }
+                {
+                    apiVersion: "pkg.crossplane.io/v1"
+                    kind: "Configuration"
+                    metadata.name: "configuration-aws-network"
+                    spec.package: "xpkg.upbound.io/upbound/configuration-aws-network:v1.0.0"
+                }
+            ]
+            extraResources: [
+                {
+                    apiVersion: "aws.upbound.io/v1beta1"
+                    kind: "ProviderConfig"
+                    metadata.name: "default"
+                    spec.credentials = {
+                        source = "Upbound"
+                        upbound = {
+                            webIdentity = {
+                                roleARN = "arn:aws:iam::609897127049:role/solutions-e2e-provider-aws"
+                            }
+                        }
+                    }
+                }
             ]
             skipDelete: False
+            # EKS node group + cluster + VPC take ~12–15 min to delete; up's default
+            # (600 s) tears the control plane down earlier and leaks them.
+            cleanupTimeoutSeconds: 2700
             timeoutSeconds: 4500
         }
     }
