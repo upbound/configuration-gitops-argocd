@@ -1,0 +1,6 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: argo-e2e-sync
+data:
+  purpose: "Applied by Argo CD from tests/fixtures/argo-sync/app in the configuration-gitops-argocd e2e test."

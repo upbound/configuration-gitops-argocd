@@ -1,0 +1,13 @@
+# Read by the XArgo ApplicationSet's git files generator in the e2e test
+# (tests/e2etest-xargo). One component that deploys plain Kubernetes objects,
+# so the generated Application can sync and become Healthy on a bare EKS
+# cluster and the test can show that Argo CD actually syncs.
+key:
+  components:
+    - name: argo-e2e-sync
+      namespace: argo-e2e-sync
+      server: https://kubernetes.default.svc
+      project: default
+      repoUrl: https://github.com/upbound/configuration-gitops-argocd.git
+      version: main
+      folder: tests/fixtures/argo-sync/app
