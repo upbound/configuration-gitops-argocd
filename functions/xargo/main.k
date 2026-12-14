@@ -12,6 +12,8 @@ _metadata = lambda name: str -> any {
 providerConfigName = oxr.spec.parameters.providerConfigName
 deletionPolicy = oxr.spec.parameters.deletionPolicy
 argocdVersion = oxr.spec?.parameters?.operators?.argocd?.version or "7.1.1"
+# Redis HA unless explicitly disabled (an explicit false must not fall back to the default)
+highAvailability = oxr.spec?.parameters?.highAvailability != False
 ingressUrl = oxr.spec?.parameters?.ingressUrl
 oidcConfig = oxr.spec?.parameters?.oidcConfig
 resourceInclusions = oxr.spec?.parameters?.resourceInclusions
@@ -224,7 +226,7 @@ _items = [
                         enabled = False
                     }
                     "redis-ha" = {
-                        enabled = True
+                        enabled = highAvailability
                     }
                     repoServer = {
                         autoscaling = {
