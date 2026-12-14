@@ -10,7 +10,10 @@ _items = [
     metav1alpha1.E2ETest{
         metadata.name: "argocd-e2e-test"
         spec= {
-            crossplane.autoUpgrade.channel: "Rapid"
+            crossplane = {
+                version = "2.1.4-up.2"
+                autoUpgrade.channel = "None"
+            }
             defaultConditions: ["Ready"]
             manifests: [
                 gitopsv1alpha1.XArgo {
@@ -26,12 +29,34 @@ _items = [
                             }
                             source = {
                                 git = {
+                                    # The ApplicationSet's git files generator reads this
+                                    # file; its one component deploys a ConfigMap (plain
+                                    # Kubernetes objects: the EKS cluster has no Crossplane).
                                     url = "https://github.com/upbound/configuration-gitops-argocd.git"
-                                    path = "gitops"
+                                    path = "tests/fixtures/argo-sync/components.yaml"
                                     ref = {
-                                        name = "HEAD"
+                                        name = "main"
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+                # Ready only once Argo CD has synced the fixture's ConfigMap into the
+                # EKS cluster, so the test proves Argo CD actually syncs.
+                {
+                    apiVersion: "kubernetes.crossplane.io/v1alpha2"
+                    kind: "Object"
+                    metadata.name: "argo-e2e-sync-configmap"
+                    spec = {
+                        managementPolicies = ["Observe"]
+                        providerConfigRef.name = "uptest-gitops-argocd-cluster"
+                        forProvider.manifest = {
+                            apiVersion = "v1"
+                            kind = "ConfigMap"
+                            metadata = {
+                                name = "argo-e2e-sync"
+                                namespace = "argo-e2e-sync"
                             }
                         }
                     }
@@ -42,13 +67,13 @@ _items = [
                     apiVersion: "pkg.crossplane.io/v1"
                     kind: "Configuration"
                     metadata.name: "configuration-aws-eks"
-                    spec.package: "xpkg.upbound.io/upbound/configuration-aws-eks:v0.19.0"
+                    spec.package: "xpkg.upbound.io/upbound/configuration-aws-eks:v1.0.0"
                 }
                 {
                     apiVersion: "pkg.crossplane.io/v1"
                     kind: "Configuration"
                     metadata.name: "configuration-aws-network"
-                    spec.package: "xpkg.upbound.io/upbound/configuration-aws-network:v0.24.0"
+                    spec.package: "xpkg.upbound.io/upbound/configuration-aws-network:v1.0.0"
                 }
                 {
                     apiVersion: "aws.upbound.io/v1beta1"
