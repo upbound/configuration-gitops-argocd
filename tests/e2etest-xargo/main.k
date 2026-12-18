@@ -11,7 +11,7 @@ _items = [
         metadata.name: "argocd-e2e-test"
         spec= {
             crossplane = {
-                version = "2.1.4-up.2"
+                version = "2.5.0-up.1"
                 autoUpgrade.channel = "None"
             }
             defaultConditions: ["Ready"]
