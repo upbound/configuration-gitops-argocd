@@ -127,13 +127,13 @@ _items = [
                     apiVersion: "pkg.crossplane.io/v1"
                     kind: "Configuration"
                     metadata.name: "configuration-aws-eks"
-                    spec.package: "xpkg.upbound.io/upbound/configuration-aws-eks:v1.0.0"
+                    spec.package: "xpkg.upbound.io/upbound/configuration-aws-eks:v2.4.0"
                 }
                 {
                     apiVersion: "pkg.crossplane.io/v1"
                     kind: "Configuration"
                     metadata.name: "configuration-aws-network"
-                    spec.package: "xpkg.upbound.io/upbound/configuration-aws-network:v1.0.0"
+                    spec.package: "xpkg.upbound.io/upbound/configuration-aws-network:v2.2.0"
                 }
             ]
             extraResources: [
